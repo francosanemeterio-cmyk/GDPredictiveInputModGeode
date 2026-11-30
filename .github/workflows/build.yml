@@ -14,8 +14,9 @@ jobs:
       - name: Setup Geode CLI & SDK v6
         shell: pwsh
         run: |
-          $cliUrl = "https://github.com/geode-sdk/cli/releases/latest/download/geode-cli-win.zip"
-          Invoke-WebRequest -Uri $cliUrl -OutFile "geode-cli.zip"
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/geode-sdk/cli/releases/latest"
+          $asset = $release.assets | Where-Object { $_.name -like "*win*.zip" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "geode-cli.zip"
           Expand-Archive -Path "geode-cli.zip" -DestinationPath "$env:RUNNER_TEMP\geode-cli" -Force
           "$env:RUNNER_TEMP\geode-cli" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           & "$env:RUNNER_TEMP\geode-cli\geode.exe" config set sdk-path "$env:RUNNER_TEMP\geode-sdk"
