@@ -6,7 +6,32 @@ on:
 
 jobs:
   build:
-    name: Build Windows (.geode)
-    uses: geode-sdk/build-geode-mod/.github/workflows/build.yml@v3
-    with:
-      platforms: win
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Geode CLI & SDK v6
+        shell: pwsh
+        run: |
+          $cliUrl = "https://github.com/geode-sdk/cli/releases/latest/download/geode-cli-win.zip"
+          Invoke-WebRequest -Uri $cliUrl -OutFile "geode-cli.zip"
+          Expand-Archive -Path "geode-cli.zip" -DestinationPath "$env:RUNNER_TEMP\geode-cli" -Force
+          "$env:RUNNER_TEMP\geode-cli" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "$env:RUNNER_TEMP\geode-cli\geode.exe" config set sdk-path "$env:RUNNER_TEMP\geode-sdk"
+          & "$env:RUNNER_TEMP\geode-cli\geode.exe" sdk install v6.0.0
+
+      - name: Configure and Build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VCVARS=%%i\VC\Auxiliary\Build\vcvars64.bat
+          call "%VCVARS%"
+          set GEODE_SDK=%RUNNER_TEMP%\geode-sdk
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+          cmake --build build
+
+      - name: Upload .geode artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-input-win
+          path: build/*.geode
