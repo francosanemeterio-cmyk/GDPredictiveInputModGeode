@@ -22,11 +22,12 @@ jobs:
 
           git clone --depth 1 --branch v6.0.0 https://github.com/geode-sdk/geode.git "$env:RUNNER_TEMP\geode-sdk"
 
-          $cliDir = "$env:LOCALAPPDATA\Geode"
-          New-Item -ItemType Directory -Path $cliDir -Force | Out-Null
-          '{"default-profile":"default","profiles":{"default":{"sdk":"' + ($env:RUNNER_TEMP -replace '\\','/') + '/geode-sdk","gd-path":""}}}' | Set-Content -Path "$cliDir\config.json" -Encoding utf8
-
-          & "$env:RUNNER_TEMP\geode-cli\geode.exe" sdk install-binaries --version v6.0.0 --platform win
+          $sdkRel = Invoke-RestMethod -Uri "https://api.github.com/repos/geode-sdk/geode/releases/tags/v6.0.0"
+          $sdkZip = $sdkRel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+          if ($sdkZip) {
+            Invoke-WebRequest -Uri $sdkZip.browser_download_url -OutFile "geode-sdk-bin.zip"
+            Expand-Archive -Path "geode-sdk-bin.zip" -DestinationPath "$env:RUNNER_TEMP\geode-sdk" -Force
+          }
 
       - name: Configure and Build
         shell: cmd
