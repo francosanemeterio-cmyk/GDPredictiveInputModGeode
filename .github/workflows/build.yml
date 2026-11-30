@@ -19,14 +19,7 @@ jobs:
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "geode-cli.zip"
           Expand-Archive -Path "geode-cli.zip" -DestinationPath "$env:RUNNER_TEMP\geode-cli" -Force
           "$env:RUNNER_TEMP\geode-cli" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          
           git clone --depth 1 --branch v6.0.0 https://github.com/geode-sdk/geode.git "$env:RUNNER_TEMP\geode-sdk"
-          
-          $sdkRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/geode-sdk/geode/releases/tags/v6.0.0"
-          $binAsset = $sdkRelease.assets | Where-Object { $_.name -like "*win*.zip" -and $_.name -notlike "*installer*" } | Select-Object -First 1
-          Invoke-WebRequest -Uri $binAsset.browser_download_url -OutFile "geode-bin.zip"
-          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\geode-sdk\bin" -Force | Out-Null
-          Expand-Archive -Path "geode-bin.zip" -DestinationPath "$env:RUNNER_TEMP\geode-sdk\bin" -Force
 
       - name: Configure and Build
         shell: cmd
@@ -34,7 +27,7 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VCVARS=%%i\VC\Auxiliary\Build\vcvars64.bat
           call "%VCVARS%"
           set GEODE_SDK=%RUNNER_TEMP%\geode-sdk
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DGEODE_BUILD_LOADER=ON -DGEODE_DONT_USE_CCACHE=ON
           cmake --build build
 
       - name: Upload .geode artifact
