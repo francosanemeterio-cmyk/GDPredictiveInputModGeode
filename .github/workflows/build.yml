@@ -23,10 +23,12 @@ jobs:
           git clone --depth 1 --branch v6.0.0 https://github.com/geode-sdk/geode.git "$env:RUNNER_TEMP\geode-sdk"
 
           $sdkRel = Invoke-RestMethod -Uri "https://api.github.com/repos/geode-sdk/geode/releases/tags/v6.0.0"
-          $sdkZip = $sdkRel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
-          if ($sdkZip) {
-            Invoke-WebRequest -Uri $sdkZip.browser_download_url -OutFile "geode-sdk-bin.zip"
-            Expand-Archive -Path "geode-sdk-bin.zip" -DestinationPath "$env:RUNNER_TEMP\geode-sdk" -Force
+          foreach ($a in $sdkRel.assets) {
+            if ($a.name -like "*.zip") {
+              Invoke-WebRequest -Uri $a.browser_download_url -OutFile "sdk-asset.zip"
+              Expand-Archive -Path "sdk-asset.zip" -DestinationPath "$env:RUNNER_TEMP\sdk-extract" -Force
+              Get-ChildItem -Path "$env:RUNNER_TEMP\sdk-extract" -Recurse -Include *.lib,*.dll | Copy-Item -Destination "$env:RUNNER_TEMP\geode-sdk\bin" -Force -ErrorAction SilentlyContinue
+            }
           }
 
       - name: Configure and Build
