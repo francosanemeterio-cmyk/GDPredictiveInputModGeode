@@ -1,12 +1,28 @@
 name: Build Geode Mod
 
 on:
-  push:
   workflow_dispatch:
+  push:
+    branches:
+      - '**'
 
 jobs:
   build:
-    name: Build Windows (.geode)
-    uses: geode-sdk/build-geode-mod/.github/workflows/build.yml@main
-    with:
-      platforms: win
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build the mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: latest
+          build-config: RelWithDebInfo
+
+      - name: Upload .geode
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictive-input
+          path: ${{ steps.build.outputs.build-output }}
